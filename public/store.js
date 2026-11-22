@@ -888,4 +888,5 @@ setTimeout(run,1600)})();
 (()=>{const b=document.getElementById('menuBtn');if(!b)return;b.innerHTML='<span class="mb-ic" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Menu</span>'})();
 (()=>{const f=document.querySelector('footer.card-foot');if(!f||!('IntersectionObserver' in window))return;new IntersectionObserver(es=>es.forEach(e=>document.body.classList.toggle('at-foot',e.isIntersecting)),{threshold:0}).observe(f)})();
 (()=>{document.querySelectorAll('[data-page=contact] a[href^="tel:"],[data-page=contact] a[href^="mailto:"]').forEach(a=>{let c=a.parentElement;for(let i=0;i<3&&c;i++){if(c.querySelectorAll('a').length===1&&c.getBoundingClientRect().height>60)break;c=c.parentElement}if(c&&c.querySelectorAll('a').length===1){c.style.cursor='pointer';c.addEventListener('click',e=>{if(!e.target.closest('a'))a.click()})}})})();
+(()=>{const n=document.getElementById("nav"),b=document.getElementById("menuBtn");if(!n||!b)return;const s=()=>b.setAttribute("aria-expanded",n.classList.contains("open")?"true":"false");new MutationObserver(s).observe(n,{attributes:true,attributeFilter:["class"]});s()})();
 })();
