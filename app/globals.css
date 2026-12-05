@@ -3400,3 +3400,26 @@ label.na{opacity:.45;pointer-events:none}
 .post-txt{font:500 16px/1.75 var(--body);color:#3A3633}.post-txt h3{font:800 19px var(--body);margin:22px 0 8px;color:#2B2B2B}
 .post-txt pre{background:#2B2B2B;color:#F3E5CF;padding:14px 16px;border-radius:12px;overflow:auto;font:500 13px/1.6 var(--mono,monospace)}
 .post-txt ul{padding-left:20px}.post-ph{font:800 20px var(--body);margin:30px 0 12px}
+/* ===== v142 mobile: compact header + hero fits the first screen ===== */
+@media(max-width:900px){
+ .mzh-ann,.ann-track{height:32px!important}.ann-msg{font-size:12px}
+ .mzh-main{padding:8px 0 6px!important}
+ .mzh-main .mzh-in{gap:8px 10px!important}
+ html body header#nav.mzh .mzh-menu,html body header#nav.mzh .mzh-ic{height:40px!important;min-width:40px!important}
+ html body header#nav.mzh .mzh-menu{width:40px!important}
+ .mzh-logo img{height:24px!important}
+ html body header#nav.mzh .mzh-search{height:40px!important}html body header#nav.mzh .mzh-sgo{height:40px!important;width:46px!important}
+ .mzh-sub .mzh-in{padding:0 14px 8px!important}
+ .mzh-cat,.mzh-deal{height:34px!important}.dl-ic{width:26px!important;height:26px!important}
+ html body section.pc#pcb{height:auto!important;min-height:0!important;max-height:none!important;padding:calc(var(--navh,180px) + 10px) 14px 58px!important}
+ html body #pcb .pc-grid{min-height:0!important;gap:10px!important}
+ html body #pcb .chip.lcdonly .lcd-scr{padding:8px 12px!important}
+ html body #pcb .chip.lcdonly .lcd-tg{margin-bottom:4px!important}
+ html body #pcb .chip.lcdonly .lcd-l{font-size:20px!important;margin:2px 0!important}html body #pcb .chip.lcdonly .lcd-l.y{font-size:14px!important}
+ html body #pcb .chip.lcdonly .lcd-btn{margin-top:6px!important}
+ html body #pcb .chip.lcdonly .lcd-tc{display:none!important}
+ html body #pcb .pc-car{max-height:none!important}
+ html body #pcb .pc-cbox{width:auto!important;height:clamp(120px,calc(100svh - var(--navh,180px) - 340px),220px)!important}
+ html body #pcb .pc-carimg{height:100%!important;width:auto!important;max-width:100%!important;object-fit:contain;margin:0 auto;display:block}
+}
+
