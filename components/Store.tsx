@@ -7,7 +7,7 @@ export default function Store() {
   return (
     <>
       <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: markup }} />
-      <Script src="/store.js?v=1e056a5184" strategy="afterInteractive" />
+      <Script src="/store.js?v=68d31fe2c9" strategy="afterInteractive" />
     </>
   );
 }

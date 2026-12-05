@@ -856,6 +856,9 @@ function SKU(p){return 'MZ'+String(p.id).padStart(4,'0')}
   addEventListener('hashchange',closeCat);
 })();
 
+/* hide WhatsApp button while the home hero is on screen */
+(function(){const h=document.getElementById('pcb');if(!h)return;let vis=false;const upd=()=>document.body.classList.toggle('at-hero',vis&&!!h.offsetParent);
+new IntersectionObserver(es=>{vis=es[0].isIntersecting;upd()},{threshold:0.15}).observe(h);addEventListener('hashchange',()=>setTimeout(upd,60))})();
 /* featured products slider with poster */
 function featSlider(title,list,poster){
   const items=list.slice(0,14).map((p,i)=>card(p,i)).join('');

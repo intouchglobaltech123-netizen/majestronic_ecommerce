@@ -3245,7 +3245,8 @@ html body header#nav.mzh .mzh-cart:hover{background:#B5532F!important;color:#fff
 .mzh-catp a{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:10px;color:#2B2B2B;text-decoration:none;font:600 14px var(--body)}
 .mzh-catp a small{font:600 12px var(--body);color:#8a7f6e}
 .mzh-catp a:hover{background:#F6ECDC;color:#B5532F}
-.mzh-links{display:flex;gap:4px;flex:1;min-width:0;overflow:hidden}
+.mzh-links{display:flex;justify-content:center;gap:4px;flex:1;min-width:0;overflow:hidden}
+html body.at-hero .wafloat{opacity:0!important;pointer-events:none!important;transform:translateY(20px)!important}
 .mzh-links a{padding:8px 12px;border-radius:8px;color:#3A3633!important;text-decoration:none;font:600 14px var(--body);white-space:nowrap}
 .mzh-links a:hover{color:#B5532F!important}
 .mzh-links a.on{color:#B5532F!important;background:#F6ECDC}
