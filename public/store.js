@@ -261,9 +261,10 @@ function card(p,i=0){
   <div class="pc-body">
   <p class="pc-cat">${esc(p.cat)}</p>
   <h3><a href="#product-${p.id}">${esc(p.name)}</a></h3>
-  <div class="c2price">${sale?`<span class="now">${rs(p.price)}</span><s>${rs(p.mrp)}</s>`:`<span class="now reg">${rs(p.price)}</span>`}</div>
+  <p class="pc-sku">SKU: ${SKU(p)}</p>
+  <div class="c2price">${sale?`<span class="now">${rs(p.price)}</span><s>${rs(p.mrp)}</s>`:`<span class="now reg">${rs(p.price)}</span>`}<small class="gst">(incl. GST)</small></div>
   <div class="pc-buy"><div class="qty2"><button type="button" data-step="-1" aria-label="Decrease quantity">−</button><input type="number" min="1" max="99" value="1" aria-label="Quantity for ${esc(p.name)}"><button type="button" data-step="1" aria-label="Increase quantity">+</button></div>
-  <button class="addbtn" data-add="${p.id}" ${p.out?'disabled':''}>${p.out?'Sold out':'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Add'}</button></div>
+  <button class="addbtn" data-add="${p.id}" ${p.out?'disabled':''}>${p.out?'Sold out':'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>Add to Cart'}</button></div>
   </div></article>`;
 }
 
@@ -383,7 +384,7 @@ function showProduct(id){
   $('#pdImg').innerHTML=pimg(p)+(p.out?'<span class="tag" style="background:#2a2740">Sold out</span>':sale?'<span class="tag">Sale</span>':'');
   $('#pdThumbs').innerHTML=p.img2?[p.img,p.img2].map((u,k)=>`<button type="button" class="pdt${k?'':' on'}" data-src="${u}" aria-label="Photo ${k+1}"><img src="${u}" alt=""></button>`).join(''):'';
   $$('#pdThumbs .pdt').forEach(b=>b.onclick=()=>{$('#pdImg img.ph').src=b.dataset.src;$$('#pdThumbs .pdt').forEach(x=>x.classList.toggle('on',x===b))});
-  $('#pdName').textContent=p.name;$('#pdVendor').textContent=brandOf(p)||p.cat;
+  $('#pdName').textContent=p.name;$('#pdSku').textContent=SKU(p);drawOverview(p);drawCombo(p);drawExtra(p);if(!$('#pdFeat').innerHTML)$('#pdFeat').innerHTML=featSlider('Featured products',featList(),POSTER);$('#pdVendor').textContent=brandOf(p)||p.cat;
   $('#pdPrice').innerHTML=sale?`<span class="now">${rs(p.price)}</span><s>${rs(p.mrp)}</s><span class="tag">Sale</span><span class="save">You save ${rs(p.mrp-p.price)} (${pct(p)}%)</span>`:`<span class="now reg">${rs(p.price)}</span>`;
   const st=$('#pdStock');st.className='stock'+(p.out?' out':'');st.textContent=p.out?'Sold out. Message us to check when it is back.':'In stock, ready to ship in 24 to 48 hours';
   $('#pdQty input').value=1;
@@ -554,7 +555,7 @@ sug.addEventListener('click',e=>{if(e.target.closest('[data-go-search]')){e.prev
 $('#searchToggle').addEventListener('click',e=>{if(!document.querySelector('#nav form.search')){e.stopImmediatePropagation();if(R.page!=='catalog')location.hash='shop';setTimeout(()=>{const i=document.querySelector('#hq');if(i){i.scrollIntoView({block:'center'});i.focus()}},350)}},true);$('#searchToggle').addEventListener('click',()=>{const o=nav.classList.toggle('srch');$('#searchToggle').setAttribute('aria-expanded',o);if(o)hq.focus();setNavH()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-focus-search]')){setTimeout(()=>{nav.classList.add('srch');setNavH();hq.focus()},60)}});
 /* typing placeholder */
-const PH='Search "Arduino Uno", "Sensors"...';let tyT=null;
+const PH='Search "Arduino Uno"';let tyT=null;
 function startType(){
   if(reduce){hq.placeholder=PH;return}
   stopType();let i=0,dir=1;
@@ -743,7 +744,7 @@ $('#toBuy').addEventListener('click',()=>{location.hash='checkout'});
 $('#checkout').addEventListener('click',()=>{if(cartIds().length)location.hash='checkout'});
 /* checkout */
 let coAddr=null;
-const shipFor=(sub,a,pay)=>{const tn=a&&a.state==='Tamil Nadu';if(tn&&pay!=='cod'&&sub>=FREE)return 0;return tn?49:79};
+const shipFor=(sub,a,pay)=>{if(!a)return SHIP.defaultRate;if(SHIP.freeStates.includes(a.state)&&sub>=SHIP.freeAbove&&(pay!=='cod'||!SHIP.freeNeedsPrepaid))return 0;const pr=SHIP.pinRates[String(a.pin)];if(pr!=null)return pr;const sr=SHIP.stateRates[a.state];return sr!=null?sr:SHIP.defaultRate};
 function drawCheckout(){
   if(!cartIds().length){location.hash='cart';return}
   const u=me();if(!u){afterLogin='checkout';location.hash='login';return}
@@ -753,9 +754,9 @@ function drawCheckout(){
   $('#coItems').innerHTML=ids.map(i=>`<div class="ci">${pimg(P[i])}<span>${esc(P[i].name)}<small>Qty ${cart[i]}</small></span><b>${rs(P[i].price*cart[i])}</b></div>`).join('');
   coTotals();
 }
-function coTotals(){const u=me();const a=u&&u.addresses[coAddr];const pay=($('input[name="pay"]:checked')||{}).value;const sub=cartSub(),sh=shipFor(sub,a,pay);
+function coTotals(){const u=me();const a=u&&u.addresses[coAddr];{const cod=$('input[name="pay"][value="cod"]');if(cod){const ok=!a||codAllowed(a);cod.disabled=!ok;const lb=cod.closest('label');if(lb)lb.classList.toggle('na',!ok);if(!ok&&cod.checked){cod.checked=false;const up=$('input[name="pay"][value="upi"]');if(up)up.checked=true}}}const pay=($('input[name="pay"]:checked')||{}).value;const sub=cartSub(),sh=shipFor(sub,a,pay);
   $('#coSub').textContent=rs(sub);$('#coShip').textContent=a?(sh?rs(sh):'FREE'):'—';$('#coTot').textContent=rs(sub+(a?sh:0));
-  $('#coNote').textContent=a?(pay==='cod'?'COD orders are confirmed by phone before dispatch.':'Free delivery in Tamil Nadu on prepaid orders of ₹999+.'):'Add a delivery address to continue.';
+  $('#coNote').textContent=a?(!codAllowed(a)?'Cash on Delivery is not available for this pincode. Please pay by UPI.':pay==='cod'?'COD orders are confirmed by phone before dispatch.':'Free delivery in Tamil Nadu on prepaid orders of ₹999 or more.'):'Add a delivery address to continue.';
   $('#placeOrder').disabled=!a}
 document.addEventListener('change',e=>{if(e.target.name==='pay')coTotals()});
 $('#placeOrder').addEventListener('click',()=>{const u=me();const a=u.addresses[coAddr];if(!a)return;const pay=$('input[name="pay"]:checked').value;
@@ -810,6 +811,8 @@ function route(){
   else if(h==='cart'){page='cart';drawCartPage();document.title='Shopping cart – MAJESTRONICZ'}
   else if(h==='checkout'){if(!cartIds().length){page='cart';drawCartPage()}else if(!me()){page='login';afterLogin='checkout';setTab('in')}else{page='checkout';drawCheckout()}document.title='Checkout – MAJESTRONICZ'}
   else if(h==='placed'){if(drawPlaced()){page='placed';document.title='Order placed – MAJESTRONICZ'}else{page=me()?'orders':'home';if(me())drawOrders();key=page;document.title='MAJESTRONICZ'}}
+  else if(h==='blog'){page='blog';drawBlogList();document.title='Blog & guides – MAJESTRONICZ'}
+  else if(h.startsWith('blog-')&&BLOG.some(b=>b.slug===h.slice(5))){page='post';key='blog';const b=drawPost(h.slice(5));document.title=b.title+' – MAJESTRONICZ'}
   else if(h==='print-3d'){page='print-3d';document.title='3D Print – MAJESTRONICZ'}
   else if(h==='contact'){page='contact';document.title='Contact Information – MAJESTRONICZ'}
   else if(POL[h]){page='policy';showPolicy(h)}
@@ -817,16 +820,141 @@ function route(){
   else{page='notfound';key='';document.title='Page not found – MAJESTRONICZ'}
   R.page=page;R.key=key;window.__lastTitle=document.title;if(page!=='product'&&window.__metaDesc)__metaDesc(DESC_FOR[page]||DESC_FOR.home);
   $$('.page').forEach(el=>el.hidden=el.dataset.page!==page);
-  document.body.classList.toggle('is-home',page==='home');window.__placeNav&&__placeNav(page==='home');(page==='catalog'?$('#searchslot'):$('#utilbar .ub')).append($('#searchForm'));document.body.classList.toggle('is-cat',page==='catalog');
+  document.body.classList.toggle('is-home',page==='home');document.body.classList.toggle('is-cat',page==='catalog');
   $$('#nav [data-r]').forEach(a=>{const on=a.dataset.r===key||(a.dataset.r==='shop'&&page==='catalog'&&!['kids-diy-kits','diy-robotic-kit'].includes(key));a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   $$('.hic[href]').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+page));
   scrollTo({top:0,behavior:'instant'});
   setNavH();
 }
-{const ub=$('#utilbar .ub'),ic=$('.nav .icons'),nw=$('.nav .navwrap'),tr=$('.nav .toprow');ub.append($('#searchForm'));
- window.__placeNav=home=>{tr.append(nw);tr.append(ic)};}
+
 {const m=location.pathname.match(/^\/product\/(\d+)/);if(m&&!location.hash){history.replaceState(null,'','/#product-'+m[1])}}
 addEventListener('hashchange',route);
+
+/* ===== v139 header, featured, reviews, brands, combo, blog, shipping ===== */
+function SKU(p){return 'MZ'+String(p.id).padStart(4,'0')}
+(function(){
+  /* announcement rotator */
+  const msgs=[...document.querySelectorAll('#mzAnn .ann-msg')];let ai=0,at;
+  const show=n=>{msgs[ai].classList.remove('on');ai=(ai+n+msgs.length)%msgs.length;msgs[ai].classList.add('on')};
+  const auto=()=>{clearInterval(at);at=setInterval(()=>show(1),4500)};
+  document.querySelectorAll('#mzAnn [data-ann]').forEach(b=>b.addEventListener('click',()=>{show(+b.dataset.ann);auto()}));auto();
+  /* cart total in header */
+  const tot=document.getElementById('cartTot');
+  const upd=()=>{if(tot)tot.textContent=rs(Object.keys(cart).filter(i=>P[i]).reduce((s,i)=>s+cart[i]*P[i].price,0))};
+  const cc=document.getElementById('cartCount');if(cc)new MutationObserver(upd).observe(cc,{childList:true,characterData:true,subtree:true});upd();
+  /* deal of the day */
+  const offOf=p=>1-p.price/p.mrp;const pool=P.filter(p=>!p.out&&onSale(p)&&p.price>=99&&offOf(p)<=.7);const l298=pool.find(p=>p.id===867&&offOf(p)>=.2);const pick=l298||pool.sort((a,b)=>offOf(a)-offOf(b)||b.price-a.price).pop();
+  if(pick){const off=Math.round((1-pick.price/pick.mrp)*100);const t=`DEAL OF THE DAY: ${pick.name} – ${off}% OFF! Tap to grab yours before stock runs out 🔥`;
+    const d=document.getElementById('mzDeal');d.href='#product-'+pick.id;document.getElementById('mzDealRun').innerHTML=`<span>${esc(t)}</span><span aria-hidden="true">${esc(t)}</span>`}
+  /* shop by category */
+  const cb=document.getElementById('catBtn'),cp=document.getElementById('catPanel');
+  const cats=Object.keys(COL).filter(k=>k.startsWith('cat-')&&!['cat-diy-robotic-kits','cat-kids-diy-kits'].includes(k));
+  cp.innerHTML=[['diy-robotic-kit'],['kids-diy-kits'],...cats.map(k=>[k])].map(([k])=>`<a href="#${k}"><span>${esc(COL[k].title)}</span><small>${P.filter(COL[k].test).length}</small></a>`).join('');
+  const closeCat=()=>{cp.hidden=true;cb.setAttribute('aria-expanded','false')};
+  cb.addEventListener('click',e=>{e.stopPropagation();const o=cp.hidden;cp.hidden=!o;cb.setAttribute('aria-expanded',String(o))});
+  document.addEventListener('click',e=>{if(!e.target.closest('.mzh-catw'))closeCat()});
+  addEventListener('hashchange',closeCat);
+})();
+
+/* featured products slider with poster */
+function featSlider(title,list,poster){
+  const items=list.slice(0,14).map((p,i)=>card(p,i)).join('');
+  return `<section class="fs"><div class="fs-h"><h2>${esc(title)}</h2><a class="fs-all" href="#shop">View all</a></div>
+  <div class="fs-row"><a class="fs-poster" href="${poster.href}"><span class="fs-k">${poster.k}</span><b>${poster.t}</b><span class="fs-d">${poster.d}</span><span class="fs-btn">${poster.b}</span>${poster.img?`<img src="${poster.img}" alt="" loading="lazy">`:''}</a>
+  <div class="fs-sc"><button class="fs-arr l" aria-label="Scroll left">‹</button><div class="fs-tr">${items}</div><button class="fs-arr r" aria-label="Scroll right">›</button></div></div></section>`}
+document.addEventListener('click',e=>{const a=e.target.closest('.fs-arr');if(!a)return;const tr=a.parentElement.querySelector('.fs-tr');tr.scrollBy({left:(a.classList.contains('l')?-1:1)*tr.clientWidth*0.85,behavior:'smooth'})});
+const featList=()=>{const f=FEAT.length>=8?FEAT:FEAT.concat(P.filter(p=>!p.out&&onSale(p)).sort((a,b)=>bestRank(a)-bestRank(b))).filter((p,i,a)=>a.indexOf(p)===i);return f};
+const POSTER={k:'Welcome to our store',t:'Parts for every build',d:'Arduino, ESP32, sensors, motors, tools and kits — shipped from Erode with Cash on Delivery across India.',b:'Shop now →',href:'#shop',img:'rc-car.webp'};
+
+/* Google reviews (real reviews from our Google Business profile) */
+const REVIEWS=[
+ ['Prasith S',"Excellent experience! I ordered a robotics kit, and the product quality was really good. The packaging was neat, secure, and well-maintained. Everything arrived in good condition."],
+ ['Hussain F',"10/10 tech shopping experience! Great prices, broad range of authentic electronics, and excellent customer service. The staff truly know their stuff and make the buying process completely smooth and hassle-free."],
+ ['Aravinth Aravinth',"I ordered some components through their website. The price was normal and their service was very good. I got the parcel within 24 hours even though my location is far from their warehouse."],
+ ['Sriram',"Majestronicz Erode is a great place for electronics and components. They provide good quality products at reasonable prices. The customer service is simple, helpful, and very friendly."],
+ ['Mohammed siraj',"Had a really good experience. The staff were friendly and helpful, and their response was good. Overall, I'm happy with their service and would definitely recommend them to others!"],
+ ['arul anandhan',"Really nice website, ideal for engineers. Really good customer service in my point of view, worth buying. It was my first time buying electrical components."],
+ ['SANTHOSH S.A.M. 05',"From college time till now I've been buying electronic components at Majestronicz. I am satisfied with their components."],
+ ['AadhilAbu',"Very nice. Proper packing and good response from the sales person. Thank you."],
+ ['merlin anitha',"This website has more components at a very low price. If you are searching for the best website to buy components, this website is for you."],
+ ['AAKASH RAVI',"The quality of service and the products are good. Your assistance and response are also good. Thank you so much."]];
+const GMAPS='https://www.google.com/maps/place/MAJESTRONICZ+ELECTRONICS+ERODE/@11.3448498,77.7206671,17z/data=!4m8!3m7!1s0x3ba96f6a2c7a4521:0x52a5d7f5e158e09f!8m2!3d11.3448498!4d77.7206671!9m1!1b1';
+function reviewsHTML(){const star='★★★★★';
+  return `<section class="grv"><div class="fs-h"><h2><span class="g-g">G</span><span class="g-o1">o</span><span class="g-o2">o</span><span class="g-g2">g</span><span class="g-l">l</span><span class="g-e">e</span> backed trust in every order</h2><a class="fs-all" href="${GMAPS}" target="_blank" rel="noopener">See all reviews</a></div>
+  <div class="fs-row"><a class="rv-card rv-sum" href="${GMAPS}" target="_blank" rel="noopener"><b class="rv-g">Google</b><span>Customer reviews</span><strong>4.8 <i>${star}</i></strong><small>438+ reviews · Erode store</small></a>
+  <div class="fs-sc"><button class="fs-arr l" aria-label="Scroll left">‹</button><div class="fs-tr">${REVIEWS.map(([n,t])=>`<figure class="rv-card"><figcaption><span class="rv-av">${esc(n.trim()[0].toUpperCase())}</span><span><b>${esc(n)}</b><i>${star}</i></span><em>G</em></figcaption><blockquote>${esc(t)}</blockquote></figure>`).join('')}</div><button class="fs-arr r" aria-label="Scroll right">›</button></div></div></section>`}
+
+/* featured brands */
+const BRANDLIST=[['Arduino','arduino'],['Raspberry Pi','raspberry'],['Espressif ESP32','esp32'],['ESP8266','esp8266'],['Seeed XIAO','xiao'],['STM32','stm32'],['NodeMCU','nodemcu'],['SanDisk','sandisk'],['TowerPro','tower pro'],['VIPOW','vipow'],['Soldron','soldron'],['Duracell','duracell'],['LoRa','lora'],['Tenergy','tenergy'],['Orange','orange'],['Pololu','pololu']];
+function brandsHTML(){const b=BRANDLIST.map(([n,q])=>[n,q,P.filter(p=>matchQ(p,q)).length]).filter(x=>x[2]>1);
+  const tile=([n,q,c])=>`<a class="br" href="#search?q=${encodeURIComponent(q)}"><b>${esc(n)}</b><small>${c} products</small></a>`;
+  const half=Math.ceil(b.length/2),r1=b.slice(0,half).map(tile).join(''),r2=b.slice(half).map(tile).join('');
+  return `<section class="brs"><div class="fs-h"><h2>Our featured brands</h2><a class="fs-all" href="#shop">View all</a></div><div class="br-m"><div class="br-r">${r1}${r1}</div><div class="br-r rev">${r2}${r2}</div></div></section>`}
+
+/* home sections */
+(function(){const m=document.getElementById('homeExtra');if(!m)return;m.innerHTML=featSlider('Featured products',featList(),POSTER)+reviewsHTML()+brandsHTML()})();
+
+/* buy it with (combo) */
+const COMBO_RULES=[[/arduino uno|uno r3|uno smd/i,[144,504,503,908]],[/arduino nano/i,[929,504,908]],[/esp32|esp8266|nodemcu|wemos/i,[504,503,908]],[/hc-sr04/i,[493,1015,504]],[/servo/i,[441,1015,504]],[/l298/i,[859,297,504]],[/bo motor/i,[859,297,867]],[/drone|quadcopter/i,[902,603,641]],[/raspberry pi/i,[72,73]],[/sensor/i,[1015,504,503]]];
+function comboFor(p){const r=COMBO_RULES.find(([re])=>re.test(p.name));let ids=r?r[1].filter(i=>P[i]&&!P[i].out&&i!==p.id):[];
+  if(ids.length<2)ids=ids.concat(P.filter(q=>q.cat===p.cat&&!q.out&&q.id!==p.id&&!ids.includes(q.id)).sort((a,b)=>bestRank(a)-bestRank(b)).slice(0,2-ids.length).map(q=>q.id));
+  return ids.slice(0,3)}
+function drawCombo(p){const el=document.getElementById('pdCombo');if(!el)return;if(p.out){el.innerHTML='';return}
+  const ids=[p.id,...comboFor(p)];if(ids.length<2){el.innerHTML='';return}
+  el.innerHTML=`<h3>Buy it with</h3><p class="cb-sub">Frequently bought together</p><div class="cb-row">${ids.map((i,k)=>`<label class="cb-it"><input type="checkbox" data-cb="${i}" checked ${k===0?'disabled':''}><span class="cb-img">${pimg(P[i])}</span><span class="cb-n">${k===0?'<em>This item</em>':''}${esc(P[i].name)}</span><b>${rs(P[i].price)}</b></label>`).join('<i class="cb-plus">+</i>')}</div><div class="cb-foot"><span>Total for <b id="cbN"></b>: <strong id="cbT"></strong></span><button class="addbtn" id="cbAdd">Add selected to cart</button></div>`;
+  const sum=()=>{const sel=[...el.querySelectorAll('[data-cb]')].filter(x=>x.checked).map(x=>+x.dataset.cb);el.querySelector('#cbN').textContent=sel.length+' item'+(sel.length>1?'s':'');el.querySelector('#cbT').textContent=rs(sel.reduce((s,i)=>s+P[i].price,0));return sel};sum();
+  el.onchange=sum;el.querySelector('#cbAdd').onclick=()=>{const sel=sum();sel.forEach(i=>add(i,1));toast(`${sel.length} items added to cart`,'View cart',()=>location.hash='cart')}}
+
+/* product overview + extra content (text, images, videos from content.json) */
+let CONTENTP=null;const loadContent=()=>CONTENTP||(CONTENTP=fetch('/content.json').then(r=>r.ok?r.json():{}).catch(()=>({})));
+function drawOverview(p){const el=document.getElementById('pdOver');if(!el)return;
+  const fromShort=String(p.desc||'').split(/(?<=[.!?])\s+/).filter(x=>x.length>20).slice(0,3);
+  el.innerHTML=fromShort.map(x=>`<li>${esc(x)}</li>`).join('');
+  loadFull().then(F2=>{if(R.id!==p.id||!F2||!F2[p.id])return;const b=F2[p.id].split('\n').filter(x=>x.startsWith('•')).map(x=>x.replace(/^•\s*/,'')).slice(0,5);if(b.length)el.innerHTML=b.map(x=>`<li>${esc(x)}</li>`).join('')})}
+function drawExtra(p){const el=document.getElementById('pdExtra');if(!el)return;el.innerHTML='';
+  loadContent().then(C=>{const blocks=(C&&C[p.id])||[];if(R.id!==p.id||!blocks.length)return;
+    el.innerHTML='<h2>More about this product</h2>'+blocks.map(b=>b.type==='text'?`<p>${esc(b.value)}</p>`:b.type==='heading'?`<h3>${esc(b.value)}</h3>`:b.type==='image'?`<img src="${esc(b.src)}" alt="${esc(b.alt||'')}" loading="lazy">`:b.type==='video'&&b.youtube?`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${esc(b.youtube)}" title="${esc(b.title||'Product video')}" allowfullscreen loading="lazy"></iframe></div>`:b.type==='video'&&b.src?`<video src="${esc(b.src)}" controls preload="metadata"></video>`:'').join('')})}
+
+/* blog */
+const BLOG=[
+ {slug:'getting-started-with-esp32',title:'Getting started with the ESP32',ex:'Set up the Arduino IDE for the ESP32, upload your first sketch and learn which pins to use.',img:'top-esp32.webp',prod:[443,504,908],body:`<p>The ESP32 is a low-cost microcontroller with built-in Wi-Fi and Bluetooth and a dual-core processor, which makes it a great next step after the Arduino UNO for connected projects.</p>
+<h3>1. Install the board package</h3><p>Open the Arduino IDE, go to <b>File → Preferences</b> and add this link to <i>Additional boards manager URLs</i>:</p><pre>https://espressif.github.io/arduino-esp32/package_esp32_index.json</pre><p>Then open <b>Tools → Board → Boards Manager</b>, search for <b>esp32</b> and install the package by Espressif Systems.</p>
+<h3>2. Connect the board</h3><p>Plug the ESP32 into your computer with a data USB cable. If no port appears, install the USB driver for the chip on your board (CP2102 or CH340). Choose <b>ESP32 Dev Module</b> under Tools → Board and select the new port.</p>
+<h3>3. Blink the on-board LED</h3><pre>void setup() { pinMode(2, OUTPUT); }
+void loop() {
+  digitalWrite(2, HIGH); delay(500);
+  digitalWrite(2, LOW);  delay(500);
+}</pre><p>Upload the sketch. On many boards you need to hold the <b>BOOT</b> button when “Connecting…” appears.</p>
+<h3>Tips</h3><ul><li>The ESP32 runs at 3.3 V. Do not feed 5 V signals straight into its pins.</li><li>Avoid GPIO 6–11; they are used by the flash memory.</li><li>Use a breadboard and jumper wires for quick prototypes.</li></ul>`},
+ {slug:'hc-sr04-distance-sensor-arduino',title:'Measure distance with the HC-SR04 and Arduino',ex:'Wire the ultrasonic sensor, read the echo time and turn it into centimetres.',img:'top-sr04.webp',prod:[822,1015,493],body:`<p>The HC-SR04 sends a short burst of ultrasound and times how long the echo takes to come back. It measures from about 2 cm to 4 m and is the usual sensor for obstacle-avoiding robots.</p>
+<h3>Wiring</h3><ul><li>VCC → 5V</li><li>GND → GND</li><li>Trig → pin 9</li><li>Echo → pin 10</li></ul>
+<h3>Code</h3><pre>const int trig = 9, echo = 10;
+void setup() { Serial.begin(9600); pinMode(trig, OUTPUT); pinMode(echo, INPUT); }
+void loop() {
+  digitalWrite(trig, LOW);  delayMicroseconds(2);
+  digitalWrite(trig, HIGH); delayMicroseconds(10);
+  digitalWrite(trig, LOW);
+  long t = pulseIn(echo, HIGH);
+  float cm = t * 0.0343 / 2;
+  Serial.println(cm);
+  delay(200);
+}</pre><p>Sound travels about 0.0343 cm per microsecond, and the echo time covers the trip there and back, so we divide by two.</p>
+<h3>Tips</h3><ul><li>Soft or angled surfaces reflect badly and give unstable readings.</li><li>A mounting bracket keeps the sensor pointing straight ahead on a robot.</li></ul>`},
+ {slug:'choosing-your-first-robot-car-kit',title:'Which robot car kit should you start with?',ex:'Two wheels or four, chassis or complete kit — what to buy for your first robot.',img:'rc-car.webp',prod:[910,576,867],body:`<p>A robot car is the most popular first robotics project. Here is how to choose.</p>
+<h3>2-wheel chassis</h3><p>Two driven wheels and a caster. It turns easily and is the cheapest way to start. Good for line followers.</p>
+<h3>4-wheel chassis</h3><p>Four motors give more grip and carry heavier batteries and sensors. Good for obstacle avoiders and outdoor use.</p>
+<h3>Complete kit or parts?</h3><p>A complete kit includes the board, motor driver, sensors and battery holder, so everything works together. Buying parts separately lets you choose each one but needs more planning.</p>
+<h3>What every robot car needs</h3><ul><li>A chassis with motors and wheels</li><li>A controller such as an Arduino UNO</li><li>A motor driver such as the L298N — the Arduino cannot power motors directly</li><li>A battery pack, usually two or three 18650 cells</li><li>Sensors: ultrasonic for obstacles, IR for lines</li></ul>`}];
+function drawBlogList(){const el=document.getElementById('blogList');el.innerHTML=BLOG.map(b=>`<a class="bl-card" href="#blog-${b.slug}"><span class="bl-img"><img src="${b.img}" alt="" loading="lazy"></span><span class="bl-t"><b>${esc(b.title)}</b><small>${esc(b.ex)}</small><i>Read guide →</i></span></a>`).join('');
+  document.getElementById('blogFeat').innerHTML=featSlider('Featured products',featList(),POSTER)}
+function drawPost(slug){const b=BLOG.find(x=>x.slug===slug);if(!b)return false;
+  document.getElementById('postBody').innerHTML=`<nav class="crumbs"><a href="#home">Home</a> / <a href="#blog">Blog</a> / <span>${esc(b.title)}</span></nav><h1>${esc(b.title)}</h1><p class="post-ex">${esc(b.ex)}</p><div class="post-hero"><img src="${b.img}" alt=""></div><div class="post-txt">${b.body}</div><h2 class="post-ph">Products used in this guide</h2><div class="cgrid4">${b.prod.filter(i=>P[i]).map((i,k)=>card(P[i],k)).join('')}</div>`;
+  document.getElementById('postFeat').innerHTML=featSlider('Featured products',featList(),POSTER);return b}
+
+/* shipping rules (edit SHIP to change charges) */
+const SHIP={freeAbove:999,freeStates:['Tamil Nadu'],freeNeedsPrepaid:true,stateRates:{'Tamil Nadu':49},defaultRate:79,pinRates:{},codStates:'all',codBlockedPins:[]};
+const codAllowed=a=>!!a&&!SHIP.codBlockedPins.includes(String(a.pin))&&(SHIP.codStates==='all'||SHIP.codStates.includes(a.state));
+
 drawCart();drawWishCount();route();
 
 /* hero mini products */
@@ -885,7 +1013,7 @@ function run(){ls.forEach(l=>{l.textContent='';l.classList.remove('cur')});let i
 setTimeout(run,1600)})();
 
 (()=>{const c=document.getElementById('sdCart');if(c)c.addEventListener('click',()=>document.getElementById('openCart').click());const sync=()=>{[['wishCount','sdWish'],['cartCount','sdCartN']].forEach(([a,b])=>{const x=document.getElementById(a),y=document.getElementById(b);if(x&&y){y.textContent=x.textContent;y.style.display=(+x.textContent>0)?'':'none'}})};sync();['wishCount','cartCount'].forEach(id=>{const e=document.getElementById(id);if(e)new MutationObserver(sync).observe(e,{childList:true,characterData:true,subtree:true})})})();
-(()=>{const b=document.getElementById('menuBtn');if(!b)return;b.innerHTML='<span class="mb-ic" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Menu</span>'})();
+
 (()=>{const f=document.querySelector('footer.card-foot');if(!f||!('IntersectionObserver' in window))return;new IntersectionObserver(es=>es.forEach(e=>document.body.classList.toggle('at-foot',e.isIntersecting)),{threshold:0}).observe(f)})();
 (()=>{document.querySelectorAll('[data-page=contact] a[href^="tel:"],[data-page=contact] a[href^="mailto:"]').forEach(a=>{let c=a.parentElement;for(let i=0;i<3&&c;i++){if(c.querySelectorAll('a').length===1&&c.getBoundingClientRect().height>60)break;c=c.parentElement}if(c&&c.querySelectorAll('a').length===1){c.style.cursor='pointer';c.addEventListener('click',e=>{if(!e.target.closest('a'))a.click()})}})})();
 (()=>{const n=document.getElementById("nav"),b=document.getElementById("menuBtn");if(!n||!b)return;const s=()=>b.setAttribute("aria-expanded",n.classList.contains("open")?"true":"false");new MutationObserver(s).observe(n,{attributes:true,attributeFilter:["class"]});s()})();
