@@ -856,6 +856,10 @@ function SKU(p){return 'MZ'+String(p.id).padStart(4,'0')}
   addEventListener('hashchange',closeCat);
 })();
 
+/* header links: hide the lowest-priority links that do not fit */
+(function(){const box=document.querySelector('.mzh-links');if(!box)return;const order=['contact','orders','blog','print-3d','diy-robotic-kit'];
+const fit=()=>{box.querySelectorAll('a').forEach(a=>a.classList.remove('fit-off'));if(!box.offsetParent)return;for(const r of order){if(box.scrollWidth<=box.clientWidth+1)break;const a=box.querySelector('a[data-r="'+r+'"]');if(a)a.classList.add('fit-off')}};
+addEventListener('resize',fit);if(document.fonts)document.fonts.ready.then(fit);setTimeout(fit,300);fit()})();
 /* hide WhatsApp button while the home hero is on screen */
 (function(){const h=document.getElementById('pcb');if(!h)return;let vis=false;const upd=()=>document.body.classList.toggle('at-hero',vis&&!!h.offsetParent);
 new IntersectionObserver(es=>{vis=es[0].isIntersecting;upd()},{threshold:0.15}).observe(h);addEventListener('hashchange',()=>setTimeout(upd,60))})();

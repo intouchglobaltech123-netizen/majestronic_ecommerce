@@ -3261,9 +3261,10 @@ html body header#nav.mzh.solid .mzh-ann{display:flex}
 /* hide old shop-bar search duplicates */
 html body .cat-bar .searchslot,html body .cat-bar .sdock{display:none!important}
 html body #utilbar .ub{display:none!important}
-@media(max-width:1180px){.mzh-links a{padding:8px 8px;font-size:13px}.mzh-deal{flex-basis:260px}}
-@media(max-width:1460px){.mzh-links a[data-r="orders"],.mzh-links a[data-r="contact"]{display:none}}
-@media(max-width:1060px){.mzh-links a[data-r="blog"],.mzh-links a[data-r="print-3d"]{display:none}}
+html body header#nav.mzh .mzh-sub .mzh-in{max-width:none;padding:0 20px}
+.mzh-links{justify-content:safe center!important}.mzh-links a.fit-off{display:none}
+.mzh-deal{flex:0 0 340px}
+@media(max-width:1180px){.mzh-links a{padding:8px 8px;font-size:13px}.mzh-deal{flex-basis:250px}}
 @media(max-width:900px){
  .mzh-ann{height:40px}.ann-track{height:40px}.ann-msg{font-size:12.5px}
  .mzh-main{padding:10px 0 8px}
