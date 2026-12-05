@@ -867,11 +867,11 @@ new IntersectionObserver(es=>{vis=es[0].isIntersecting;upd()},{threshold:0.15}).
 function featSlider(title,list,poster){
   const items=list.slice(0,14).map((p,i)=>card(p,i)).join('');
   return `<section class="fs"><div class="fs-h"><h2>${esc(title)}</h2><a class="fs-all" href="#shop">View all</a></div>
-  <div class="fs-row"><a class="fs-poster" href="${poster.href}"><span class="fs-k">${poster.k}</span><b>${poster.t}</b><span class="fs-d">${poster.d}</span><span class="fs-btn">${poster.b}</span>${poster.img?`<img src="${poster.img}" alt="" loading="lazy">`:''}</a>
+  <div class="fs-row"><a class="fs-poster" href="${poster.href}"><span class="fs-txt"><span class="fs-k">${poster.k}</span><b>${poster.t}</b><span class="fs-d">${poster.d}</span><span class="fs-pills"><i>✓ Genuine parts</i><i>⚡ 24–48h dispatch</i><i>₹ COD</i></span><span class="fs-btn">${poster.b}</span></span>${poster.img?`<span class="fs-art"><img src="${poster.img}" alt="" loading="lazy"></span>`:''}</a>
   <div class="fs-sc"><button class="fs-arr l" aria-label="Scroll left">‹</button><div class="fs-tr">${items}</div><button class="fs-arr r" aria-label="Scroll right">›</button></div></div></section>`}
 document.addEventListener('click',e=>{const a=e.target.closest('.fs-arr');if(!a)return;const tr=a.parentElement.querySelector('.fs-tr');tr.scrollBy({left:(a.classList.contains('l')?-1:1)*tr.clientWidth*0.85,behavior:'smooth'})});
 const featList=()=>{const f=FEAT.length>=8?FEAT:FEAT.concat(P.filter(p=>!p.out&&onSale(p)).sort((a,b)=>bestRank(a)-bestRank(b))).filter((p,i,a)=>a.indexOf(p)===i);return f};
-const POSTER={k:'Welcome to our store',t:'Parts for every build',d:'Arduino, ESP32, sensors, motors, tools and kits — shipped from Erode with Cash on Delivery across India.',b:'Shop now →',href:'#shop',img:'rc-car.webp'};
+const POSTER={k:'Welcome to our store',t:'Parts for every build',d:'Arduino, ESP32, sensors, motors, tools and kits — shipped from Erode.',b:'Shop now →',href:'#shop',img:'rc-car.webp'};
 
 /* Google reviews (real reviews from our Google Business profile) */
 const REVIEWS=[
