@@ -3306,7 +3306,7 @@ html body header#nav.mzh .mzh-sub .mzh-in{max-width:none;padding:0 20px}
 /* ===== featured slider / reviews / brands ===== */
 .home-extra{padding-top:10px;padding-bottom:10px}
 html body .home-extra>section,html body #pdFeat>section,html body #blogFeat>section,html body #postFeat>section{padding:0!important}
-.fs,.grv,.brs{margin:44px auto}
+section.fs,.grv,.brs{margin:44px auto}
 .fs-h{display:flex;align-items:center;gap:16px;margin-bottom:16px}
 .fs-h h2{font:800 clamp(20px,2vw,26px) var(--body);color:#2B2B2B;margin:0;white-space:nowrap}
 .fs-h::after{content:"";flex:1;height:1px;background:rgba(181,83,47,.2);order:1}
@@ -3324,7 +3324,7 @@ html body .home-extra>section,html body #pdFeat>section,html body #blogFeat>sect
 .fs-tr::-webkit-scrollbar{display:none}
 .fs-tr>*{scroll-snap-align:start;animation:none!important}
 .fs-arr{position:absolute;top:42%;z-index:3;width:38px;height:38px;border-radius:50%;border:1px solid rgba(181,83,47,.3);background:#fff;color:#2B2B2B;font-size:22px;line-height:1;cursor:pointer;box-shadow:0 8px 18px -10px rgba(43,43,43,.6)}
-.fs-arr.l{left:-14px}.fs-arr.r{right:-14px}
+.fs-sc{padding:0 26px}.fs-arr{width:34px!important;height:34px!important}.fs-arr.l{left:-8px}.fs-arr.r{right:-8px}
 .fs-arr:hover{background:#2B2B2B;color:#fff}
 .grv .fs-tr{grid-auto-columns:calc((100% - 24px)/3)}
 .rv-card{margin:0;display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:16px;background:#fff;border:1px solid rgba(181,83,47,.16);box-shadow:0 12px 26px -22px rgba(43,43,43,.5)}
@@ -3349,8 +3349,8 @@ html body .home-extra>section,html body #pdFeat>section,html body #blogFeat>sect
 .br{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:170px;height:70px;padding:0 18px;border-radius:14px;background:#fff;border:1px solid rgba(181,83,47,.18);text-decoration:none}
 .br b{font:800 15px var(--body);color:#2B2B2B}.br small{font:600 11.5px var(--body);color:#8a7f6e}
 .br:hover{border-color:#B5532F}.br:hover b{color:#B5532F}
-@media(max-width:900px){.fs-row{grid-template-columns:1fr}.fs-poster{min-height:0;padding:18px}.fs-poster img{width:44%;right:-6px;bottom:-6px}.fs-poster .fs-d{max-width:60%}
- .fs-tr{grid-auto-columns:calc((100% - 12px)/2)}.grv .fs-tr{grid-auto-columns:85%}.fs-arr{display:none}.fs,.grv,.brs{margin:30px auto}.fs-h h2{white-space:normal}}
+@media(max-width:900px){.fs-row{grid-template-columns:1fr}.fs-poster{min-height:0;padding:18px}.fs-poster img{width:44%;right:-6px;bottom:-6px}.fs-poster .fs-d,.fs-poster b,.fs-poster .fs-k{max-width:60%;position:relative;z-index:1}.fs-poster .fs-btn{position:relative;z-index:1}
+ .fs-tr{grid-auto-columns:calc((100% - 12px)/2)}.grv .fs-tr{grid-auto-columns:85%}.fs-arr{display:none}.fs-sc{padding:0}section.fs,.grv,.brs{margin:30px auto}.fs-h h2{white-space:normal}}
 
 /* ===== product cards: SKU, GST, full-width add ===== */
 html body .card2.pc .pc-sku{margin:4px 0 0;font:600 11.5px var(--body);color:#8a7f6e}
@@ -3400,6 +3400,17 @@ label.na{opacity:.45;pointer-events:none}
 .post-txt{font:500 16px/1.75 var(--body);color:#3A3633}.post-txt h3{font:800 19px var(--body);margin:22px 0 8px;color:#2B2B2B}
 .post-txt pre{background:#2B2B2B;color:#F3E5CF;padding:14px 16px;border-radius:12px;overflow:auto;font:500 13px/1.6 var(--mono,monospace)}
 .post-txt ul{padding-left:20px}.post-ph{font:800 20px var(--body);margin:30px 0 12px}
+@media(max-width:600px){html body .p3hero{padding-top:calc(var(--navh,180px) + 14px)!important}}
+
+html body #railTrack .card2.pc .pc-buy .addbtn,html body #related .card2.pc .pc-buy .addbtn,html body #fgrid .card2.pc .pc-buy .addbtn,html body #grid .card2.pc .pc-buy .addbtn,html body #wishGrid .card2.pc .pc-buy .addbtn,html body #homeExtra .card2.pc .pc-buy .addbtn,html body #pdFeat .card2.pc .pc-buy .addbtn,html body #blogFeat .card2.pc .pc-buy .addbtn,html body #postFeat .card2.pc .pc-buy .addbtn,html body #postBody .card2.pc .pc-buy .addbtn{flex:1;width:100%!important;height:40px!important;border-radius:10px!important;background:#fff!important;color:#2B2B2B!important;-webkit-text-fill-color:#2B2B2B!important;border:1.5px solid #2B2B2B!important;font:700 13px var(--body)!important;text-transform:none!important;letter-spacing:.01em!important;display:flex!important;align-items:center;justify-content:center;gap:8px}
+html body #railTrack .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #related .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #fgrid .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #grid .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #wishGrid .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #homeExtra .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #pdFeat .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #blogFeat .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #postFeat .card2.pc .pc-buy .addbtn:hover:not(:disabled),html body #postBody .card2.pc .pc-buy .addbtn:hover:not(:disabled){background:#2B2B2B!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #railTrack .card2.pc .pc-buy .addbtn:disabled,html body #related .card2.pc .pc-buy .addbtn:disabled,html body #fgrid .card2.pc .pc-buy .addbtn:disabled,html body #grid .card2.pc .pc-buy .addbtn:disabled,html body #wishGrid .card2.pc .pc-buy .addbtn:disabled,html body #homeExtra .card2.pc .pc-buy .addbtn:disabled,html body #pdFeat .card2.pc .pc-buy .addbtn:disabled,html body #blogFeat .card2.pc .pc-buy .addbtn:disabled,html body #postFeat .card2.pc .pc-buy .addbtn:disabled,html body #postBody .card2.pc .pc-buy .addbtn:disabled{background:#F4EFE6!important;border-color:#ddd!important;color:#9A9384!important;-webkit-text-fill-color:#9A9384!important}
+html body [data-page="cart"] .pc-sub{color:#6E6759!important;font-size:14px}html body [data-page="cart"] .pc-sub b{color:#2B2B2B!important}
+html body header#nav.mzh .mzh-cart .count{right:auto!important;left:26px!important}
+html body .post-txt h3{font:800 20px/1.3 var(--body)!important;margin:26px 0 8px!important;color:#2B2B2B!important}
+html body .post-txt p,html body .post-txt li{font:500 16px/1.75 var(--body)!important;color:#3A3633!important}
+html body .post-txt pre{white-space:pre;overflow-x:auto}
+@media(min-width:601px) and (max-width:900px){.fs-tr{grid-auto-columns:calc((100% - 24px)/3)!important}.grv .fs-tr{grid-auto-columns:calc((100% - 12px)/2)!important}}
 /* ===== v142 mobile: compact header + hero fits the first screen ===== */
 @media(max-width:900px){
  .mzh-ann,.ann-track{height:32px!important}.ann-msg{font-size:12px}
