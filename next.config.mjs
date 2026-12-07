@@ -1,12 +1,17 @@
 /** @type {import("next").NextConfig} */
+const BACKEND = process.env.BACKEND_URL ?? "http://localhost:4000";
 const year = "public, max-age=31536000, immutable";
 const month = "public, max-age=2592000, stale-while-revalidate=86400";
+
 const nextConfig = {
-  reactStrictMode: false,
+  reactStrictMode: true,
+  // The browser talks to the NestJS backend through this site's /api/* (same origin: secure cookies, no CORS).
+  // Files in app/api/ (e.g. /api/revalidate) are matched first.
+  async rewrites() {
+    return [{ source: "/api/:path*", destination: `${BACKEND}/api/:path*` }];
+  },
   async headers() {
     return [
-      { source: "/store.js", headers: [{ key: "Cache-Control", value: year }] },
-      { source: "/desc.json", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" }] },
       { source: "/po/:path*", headers: [{ key: "Cache-Control", value: month }] },
       { source: "/comp/:path*", headers: [{ key: "Cache-Control", value: month }] },
       { source: "/p/:path*", headers: [{ key: "Cache-Control", value: month }] },

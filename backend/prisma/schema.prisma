@@ -1,0 +1,251 @@
+// MAJESTRONICZ store database.
+// Money is stored in paise (₹1 = 100) as integers, so totals never have rounding errors.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PLACED // COD order, team confirms it by phone before dispatch
+  PENDING_PAYMENT // UPI/bank order placed, waiting for the customer to pay
+  PAYMENT_REVIEW // customer submitted a UTR, admin must check it against the bank account
+  CONFIRMED // paid (verified) or COD accepted; ready to pack
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PayMethod {
+  PAYTM // UPI through Paytm Payment Gateway (automatic confirmation)
+  UPI // direct UPI to our own UPI ID, confirmed by UTR (fallback)
+  BANK
+  COD
+}
+
+enum PaymentStatus {
+  UNPAID
+  SUBMITTED // UTR entered by customer
+  VERIFIED // admin matched it with the bank statement
+  REJECTED // UTR not found / wrong amount
+  FAILED // gateway says the payment failed (customer can try again)
+  REFUNDED
+}
+
+model User {
+  id           String    @id @default(cuid())
+  name         String
+  phone        String    @unique // 10-digit Indian mobile, no +91
+  email        String?   @unique
+  passwordHash String
+  role         Role      @default(CUSTOMER)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  sessions     Session[]
+  addresses    Address[]
+  orders       Order[]
+  cart         Cart?
+}
+
+/// Login sessions. The cookie holds a random token; only its SHA-256 hash is stored here,
+/// so a leaked database can't be used to log in.
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  userAgent String?
+
+  @@index([userId])
+}
+
+/// Failed login / OTP attempts, used for rate limiting by key (e.g. "login:<phone>" or "ip:<addr>").
+model RateLimit {
+  key       String   @id
+  count     Int
+  resetAt   DateTime
+}
+
+model Address {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  phone     String
+  line1     String
+  line2     String   @default("")
+  city      String
+  state     String
+  pin       String
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+}
+
+model Category {
+  id        Int       @id @default(autoincrement())
+  name      String    @unique
+  slug      String    @unique
+  sortOrder Int       @default(0)
+  products  Product[]
+}
+
+/// Curated groups shown on the home page ("Motor", "ESP MODULES", ...). A product can be in many.
+model Collection {
+  id        Int                 @id @default(autoincrement())
+  title     String
+  slug      String              @unique
+  image     String? // cover image path under /public
+  sortOrder Int                 @default(0)
+  products  ProductCollection[]
+}
+
+model ProductCollection {
+  productId    Int
+  collectionId Int
+  product      Product    @relation(fields: [productId], references: [id], onDelete: Cascade)
+  collection   Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([productId, collectionId])
+  @@index([collectionId])
+}
+
+model Product {
+  /// Same numbers as the old site (0–1016) so old links like /#product-12 can redirect.
+  id          Int                 @id @default(autoincrement())
+  slug        String              @unique
+  name        String
+  displayName String? // shorter name used on cards
+  summary     String // short text for cards / meta description
+  description String // full text; lines starting with "•" are bullets
+  details     Json? // kits: { intro, features[], contents[], specs[[k,v]], learn[] }
+  brand       String?
+  categoryId  Int
+  category    Category            @relation(fields: [categoryId], references: [id])
+  price       Int // paise
+  mrp         Int? // paise, the crossed-out price
+  stock       Int                 @default(0)
+  images      String[] // paths under /public, first one is the main image
+  isActive    Boolean             @default(true) // hidden from the store when false
+  featured    Int? // lower = shown first in "featured" sort
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+  collections ProductCollection[]
+  cartItems   CartItem[]
+  orderItems  OrderItem[]
+
+  @@index([categoryId])
+  @@index([isActive, price])
+}
+
+/// One cart per browser (guest) or per user. The cookie "cart" holds the cart id.
+model Cart {
+  id        String     @id @default(cuid())
+  userId    String?    @unique
+  user      User?      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model CartItem {
+  cartId    String
+  productId Int
+  qty       Int
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@id([cartId, productId])
+}
+
+model Order {
+  id          String        @id @default(cuid())
+  orderNo     String        @unique // human-friendly, e.g. MZ24112201234
+  userId      String
+  user        User          @relation(fields: [userId], references: [id])
+  status      OrderStatus
+  payMethod   PayMethod
+  subtotal    Int // paise
+  shipping    Int // paise
+  total       Int // paise
+  address     Json // copy of the address at order time
+  note        String?
+  /// UPI/bank orders not paid by this time are cancelled and their stock released.
+  payBy       DateTime?
+  trackingNo  String?
+  courier     String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+  items       OrderItem[]
+  payments    Payment[]
+  events      OrderEvent[]
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   String
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId Int
+  product   Product @relation(fields: [productId], references: [id])
+  name      String // copied so the order still reads right if the product changes
+  price     Int // paise, copied at order time
+  qty       Int
+
+  @@index([orderId])
+}
+
+model Payment {
+  id         String        @id @default(cuid())
+  orderId    String
+  order      Order         @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  method     PayMethod
+  amount     Int // paise
+  status     PaymentStatus @default(UNPAID)
+  /// UPI/bank reference (12-digit UTR). Unique so one bank payment can't be claimed for two orders.
+  utr        String?       @unique
+  verifiedBy String? // admin user id, or "paytm" for gateway confirmations
+  verifiedAt DateTime?
+  adminNote  String?
+  /// Payment gateway attempt (Paytm). One row per attempt; gatewayOrderId is the orderId sent to Paytm.
+  gateway        String?
+  gatewayOrderId String?   @unique
+  gatewayTxnId   String?
+  gatewayStatus  String? // last status from the gateway: TXN_SUCCESS / TXN_FAILURE / PENDING
+  txnToken       String?
+  tokenAt        DateTime?
+  gatewayRaw     Json? // last status response, for support/audit
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([orderId])
+  @@index([status])
+  @@index([gateway, status])
+}
+
+/// Timeline of what happened to an order (shown to the customer and the admin).
+model OrderEvent {
+  id        Int         @id @default(autoincrement())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus
+  message   String
+  byAdmin   Boolean     @default(false)
+  createdAt DateTime    @default(now())
+
+  @@index([orderId])
+}

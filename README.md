@@ -1,14 +1,58 @@
-# MAJESTRONICZ store (Next.js)
+# MAJESTRONICZ store
 
-```bash
-npm install
-npm run dev   # http://localhost:3000
-npm run build && npm start
+Two apps in one repo:
+
+| | Folder | Tech | Runs on |
+|---|---|---|---|
+| **Website** | `/` (this folder) | Next.js 16 – pages and components only, no database access | Vercel |
+| **Backend API** | `backend/` | NestJS 12 + PostgreSQL (Prisma 7) – all business logic, payments, admin API | Render / Railway / Fly.io / VPS |
+
+```
+Browser ──► Website (Next.js) ──/api/* proxy──► Backend (NestJS) ──► PostgreSQL
+Mobile app (later) ─────────────────────────────► Backend (Bearer token)
 ```
 
-- `app/layout.tsx` – page shell, fonts, metadata
-- `app/page.tsx` → `components/Store.tsx` – renders the store markup (`lib/markup.ts`) and loads `public/store.js`
-- `app/globals.css` – all styles
-- `public/` – logo, hero car images (`rc-*.webp`) and product photos (`p/*.webp`)
+The browser only ever talks to the website's own domain; `/api/*` is forwarded to the backend, so the httpOnly
+sign-in cookie stays first-party. Pages render on the website server, which calls the backend directly.
 
-Pages are hash-routed inside the app (`/#shop`, `/#product-12`, `/#wishlist`, `/#contact`, `/#terms`, ...). Deploys on Vercel with no extra settings.
+## Run locally
+
+```bash
+# 1. Backend (see backend/README.md)
+cd backend
+cp .env.example .env          # DATABASE_URL, UPI_ID, ADMIN_PHONE/ADMIN_PASSWORD, REVALIDATE_SECRET
+npm install && npm run db:migrate && npm run db:seed
+npm run start:dev             # http://localhost:4000/api  · docs http://localhost:4000/docs
+
+# 2. Website (new terminal, repo root)
+cp .env.example .env          # BACKEND_URL=http://localhost:4000, same REVALIDATE_SECRET
+npm install
+npm run dev                   # http://localhost:3000
+```
+
+Admin panel: sign in with the admin phone/password from `backend/.env`, then open `/admin`.
+
+**Testing the API:** see [docs/API_TESTING.md](docs/API_TESTING.md). Interactive docs at http://localhost:4000/docs (Swagger), OpenAPI JSON at http://localhost:4000/docs-json (import into Postman).
+
+## Website layout
+
+| Path | What |
+|---|---|
+| `app/` | Pages: `/`, `/shop`, `/category/[slug]`, `/collection/[slug]`, `/search`, `/product/[id-slug]`, `/cart`, `/checkout`, `/order/[orderNo]`, `/account/*`, `/admin/*`, `/policies/[slug]`, `/contact`, `/print-3d`; `app/api/revalidate` lets the backend refresh cached pages |
+| `components/` | React components. Class names match the old markup, so `app/globals.css` is unchanged |
+| `lib/api.ts` | Server-side calls to the backend (catalog cached, personal data with the visitor's cookies) |
+| `lib/client.ts` | Browser-side calls through `/api` |
+| `lib/types.ts` | Shapes of the API responses |
+
+## Payments (no gateway)
+
+UPI (QR / deep link to your own UPI ID with the exact amount and order number) and bank transfer: the customer pays,
+enters the UTR, and you verify it in **Admin → Orders**. COD: you call the customer and confirm. Unpaid UPI/bank
+orders are cancelled automatically after `PAY_WINDOW_MINUTES` and their stock released. Details in `backend/README.md`.
+
+## Deploy
+
+1. **Database**: Postgres on Neon or Supabase (pooled connection string).
+2. **Backend**: deploy `backend/` to Render/Railway/Fly (build `npm ci && npm run build`, start `npm run db:deploy && npm run start:prod`, health check `/api/health`). Set the variables from `backend/.env.example`; run `npm run db:seed` once.
+3. **Website**: deploy the repo root to Vercel with `BACKEND_URL` (the backend's URL), `REVALIDATE_SECRET`, `NEXT_PUBLIC_SITE_URL`.
+4. Set `FRONTEND_REVALIDATE_URL=https://<your-site>/api/revalidate` on the backend.
