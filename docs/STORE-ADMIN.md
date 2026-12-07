@@ -14,8 +14,10 @@ change goes live when the files are uploaded to GitHub (`main`) and Vercel rebui
 
 ## Extra product content (`public/content.json`)
 
-Key = product id (the number in the product URL, e.g. `#product-1015`). Value = blocks shown in order
-under the product details.
+Key = product id (the number in the product URL, e.g. `#product-1015`). Value = blocks.
+On the product page, text and heading blocks are added to the **Description** tab, images to the
+**Images** tab and videos to the **Videos** tab. The **Specification** tab is built automatically from
+`Label: value` lines in the product description.
 
 ```json
 {

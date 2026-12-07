@@ -384,8 +384,8 @@ function showProduct(id){
   $('#pdImg').innerHTML=pimg(p)+(p.out?'<span class="tag" style="background:#2a2740">Sold out</span>':sale?'<span class="tag">Sale</span>':'');
   $('#pdThumbs').innerHTML=p.img2?[p.img,p.img2].map((u,k)=>`<button type="button" class="pdt${k?'':' on'}" data-src="${u}" aria-label="Photo ${k+1}"><img src="${u}" alt=""></button>`).join(''):'';
   $$('#pdThumbs .pdt').forEach(b=>b.onclick=()=>{$('#pdImg img.ph').src=b.dataset.src;$$('#pdThumbs .pdt').forEach(x=>x.classList.toggle('on',x===b))});
-  $('#pdName').textContent=p.name;$('#pdSku').textContent=SKU(p);drawOverview(p);drawCombo(p);drawExtra(p);if(!$('#pdFeat').innerHTML)$('#pdFeat').innerHTML=featSlider('Featured products',featList(),POSTER);$('#pdVendor').textContent=brandOf(p)||p.cat;
-  $('#pdPrice').innerHTML=sale?`<span class="now">${rs(p.price)}</span><s>${rs(p.mrp)}</s><span class="tag">Sale</span><span class="save">You save ${rs(p.mrp-p.price)} (${pct(p)}%)</span>`:`<span class="now reg">${rs(p.price)}</span>`;
+  $('#pdName').textContent=p.name;$('#pdSku').textContent=SKU(p);drawOverview(p);drawCombo(p);if(!$('#pdFeat').innerHTML)$('#pdFeat').innerHTML=featSlider('Featured products',featList(),POSTER);$('#pdVendor').textContent=brandOf(p)||p.cat;
+  $('#pdPrice').innerHTML=sale?`<span class="pp-off">−${pct(p)}%</span><span class="pp-now">${rs(p.price)}</span><span class="pp-mrp">MRP <s>${rs(p.mrp)}</s></span><span class="pp-save">You save ${rs(p.mrp-p.price)}</span>`:`<span class="pp-now">${rs(p.price)}</span>`;
   const st=$('#pdStock');st.className='stock'+(p.out?' out':'');st.textContent=p.out?'Sold out. Message us to check when it is back.':'In stock, ready to ship in 24 to 48 hours';
   $('#pdQty input').value=1;
   $('#pdAdd').disabled=p.out;$('#pdAdd').textContent=p.out?'Sold out':'Add to cart';$('#pdBuy').disabled=p.out;
@@ -405,6 +405,7 @@ function showProduct(id){
     ['Cash on Delivery',`<p>Available across India. Every COD order is confirmed by phone before dispatch.</p>`],
     ['Need help with this product?',`<p>Call or WhatsApp <a href="https://wa.me/916379560289?text=${encodeURIComponent('Hi Majestronicz, I have a question about '+p.name)}" target="_blank" rel="noopener">+91 63795 60289</a>, Monday to Saturday, 10 AM to 8 PM.</p>`]
   ].map(([h,b])=>`<details><summary>${h}</summary><div class="ab">${b}</div></details>`).join('');
+  drawTabs(p,d);
   const rel=[...P.filter(x=>x.id!==id&&x.cat===p.cat),...P.filter(x=>x.id!==id&&x.cat!==p.cat&&COLLS.some(c=>c.test(x)&&c.test(p)))];
   $('#related').innerHTML=[...new Map(rel.map(x=>[x.id,x])).values()].slice(0,4).map(card).join('');
 }
@@ -961,6 +962,48 @@ function drawPost(slug){const b=BLOG.find(x=>x.slug===slug);if(!b)return false;
 /* shipping rules (edit SHIP to change charges) */
 const SHIP={freeAbove:999,freeStates:['Tamil Nadu'],freeNeedsPrepaid:true,stateRates:{'Tamil Nadu':49},defaultRate:79,pinRates:{},codStates:'all',codBlockedPins:[]};
 const codAllowed=a=>!!a&&!SHIP.codBlockedPins.includes(String(a.pin))&&(SHIP.codStates==='all'||SHIP.codStates.includes(a.state));
+
+
+/* ===== v145 product tabs: description, specification, images, videos, shipping ===== */
+function parseDesc(t,name){const L=String(t||'').split('\n').map(x=>x.trim()).filter(Boolean);const nm=String(name).toLowerCase().replace(/[^a-z0-9]/g,'');
+  const secs=[];let cur={h:'',p:[],b:[]};secs.push(cur);
+  L.forEach((x,k)=>{const plain=x.toLowerCase().replace(/[^a-z0-9]/g,'');if(plain===nm||(k<3&&plain&&nm.startsWith(plain)&&plain.length>8))return;
+    if(x.startsWith('•')){cur.b.push(x.replace(/^•\s*/,''));return}
+    const next=L[k+1]||'';if(x.length<=60&&!/[.!?]$/.test(x)&&(next.startsWith('•')||/:$/.test(x))){cur={h:x.replace(/:$/,''),p:[],b:[]};secs.push(cur);return}
+    if(cur.b.length){cur={h:'',p:[],b:[]};secs.push(cur)}cur.p.push(x)});
+  return secs.filter(s=>s.h||s.p.length||s.b.length)}
+const kv=b=>{const m=b.match(/^([^:]{1,42}):\s*(.+)$/);return m?[m[1],m[2]]:null};
+function tabsFrom(p,d,full,blocks){
+  let desc='',spec=[];
+  if(d){desc=`<p>${esc(d.intro)}</p>`+(d.features?`<h3>Features</h3><ol>${d.features.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>`:'')+(d.contents?`<h3>Package includes</h3><ul>${d.contents.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'')+(d.learn?`<h3>What you can learn</h3><ul>${d.learn.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'');spec=(d.specs||[]).map(([k,v])=>['',k,v])}
+  else{const secs=parseDesc(full||p.desc,p.name);
+    secs.forEach(sc=>{const pairs=sc.b.map(kv);const isSpec=/spec|technical|pin ?out|dimension/i.test(sc.h)||(sc.b.length>=2&&pairs.filter(Boolean).length/sc.b.length>=.6);
+      if(isSpec){sc.b.forEach(b=>{const q=kv(b);spec.push(q?[sc.h,q[0],q[1]]:[sc.h,b.replace(/:$/,''),''])});sc.p.forEach(x=>desc+=`<p>${esc(x)}</p>`);return}
+      if(sc.h)desc+=`<h3>${esc(sc.h)}</h3>`;sc.p.forEach(x=>desc+=`<p>${esc(x)}</p>`);
+      if(sc.b.length)desc+=(/feature|highlight|application|use/i.test(sc.h)?'<ol>':'<ul>')+sc.b.map(b=>{const q=kv(b);return '<li>'+(q?`<b>${esc(q[0])}:</b> ${esc(q[1])}`:esc(b))+'</li>'}).join('')+(/feature|highlight|application|use/i.test(sc.h)?'</ol>':'</ul>')});
+    if(!desc)desc=`<p>${esc(p.desc||'')}</p>`}
+  blocks.filter(b=>b.type==='text'||b.type==='heading').forEach(b=>desc+=b.type==='heading'?`<h3>${esc(b.value)}</h3>`:`<p>${esc(b.value)}</p>`);
+  const base=[['SKU',SKU(p)],['Category',p.cat],...(brandOf(p)?[['Brand',brandOf(p)]]:[]),['Availability',p.out?'Sold out':'In stock'],['Price',rs(p.price)+' (incl. GST)']];
+  let specH='';let last=null;
+  spec.forEach(([g,k,v])=>{if(g!==last){specH+=`<tr class="sg"><th colspan="2">${esc(!g||/^(spec|feature)/i.test(g)?'Key specifications':g)}</th></tr>`}last=g;specH+=v?`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`:`<tr><td colspan="2">${esc(k)}</td></tr>`});
+  specH+=`<tr class="sg"><th colspan="2">Product details</th></tr>`+base.map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+  const imgs=[p.img,p.img2].filter(Boolean).map(u=>({src:u,alt:p.name})).concat(blocks.filter(b=>b.type==='image').map(b=>({src:b.src,alt:b.alt||p.name})));
+  const vids=blocks.filter(b=>b.type==='video');
+  const imgH=imgs.length?`<div class="pt-gal">${imgs.map((m,i)=>`<button type="button" class="pt-gi" data-gi="${esc(m.src)}" aria-label="View photo ${i+1}"><img src="${esc(m.src)}" alt="${esc(m.alt)}" loading="lazy"></button>`).join('')}</div>`:'<p class="pt-empty">No extra photos yet.</p>';
+  const wa=`https://wa.me/916379560289?text=${encodeURIComponent('Hi Majestronicz, can you share a video of '+p.name+'?')}`;
+  const vidH=vids.length?`<div class="pt-vids">${vids.map(b=>b.youtube?`<div class="vid"><iframe src="https://www.youtube-nocookie.com/embed/${esc(b.youtube)}" title="${esc(b.title||p.name)}" allowfullscreen loading="lazy"></iframe></div>`:`<video src="${esc(b.src)}" controls preload="metadata"></video>`).join('')}</div>`:`<div class="pt-empty"><b>No video for this product yet.</b><span>Want to see it working? Ask us and we'll send you a video on WhatsApp.</span><a class="obtn" href="${wa}" target="_blank" rel="noopener">Request a video</a></div>`;
+  const ship=`<div class="pt-ship"><div><h3>Shipping</h3><p>Prepaid orders are dispatched within 24 to 48 hours, excluding Sundays and public holidays.</p><p>Tamil Nadu: 2 to 3 working days. Other states: 3 to 5 working days. Cash on Delivery: 10 to 15 working days.</p><p>Free shipping across Tamil Nadu on prepaid orders of ₹999 or more. <a href="#shipping">Shipping policy</a></p></div><div><h3>Returns and refunds</h3><p>Report a damaged, defective, incomplete or wrong item within 2 days of delivery, with photos and an unboxing video where possible. <a href="#refund">Refund policy</a></p><h3>Cash on Delivery</h3><p>Available across India. Every COD order is confirmed by phone before dispatch.</p></div><div><h3>Need help?</h3><p>Call or WhatsApp <a href="https://wa.me/916379560289?text=${encodeURIComponent('Hi Majestronicz, I have a question about '+p.name)}" target="_blank" rel="noopener">+91 63795 60289</a>, Monday to Saturday, 10 AM to 8 PM.</p></div></div>`;
+  return [['desc','Description',`<div class="pt-desc">${desc}</div>`],['spec','Specification',`<table class="pt-spec">${specH}</table>`],['imgs',`Images <small>${imgs.length}</small>`,imgH],['vids',`Videos${vids.length?` <small>${vids.length}</small>`:''}`,vidH],['ship','Shipping &amp; Returns',ship]]}
+let PT_SEL='desc';
+function drawTabs(p,d){const bar=document.getElementById('ptBar'),body=document.getElementById('ptBody');if(!bar)return;
+  const render=(full,blocks)=>{if(R.id!==p.id)return;const T=tabsFrom(p,d,full,blocks||[]);if(!T.some(t=>t[0]===PT_SEL))PT_SEL='desc';
+    bar.innerHTML=T.map(([k,l])=>`<button type="button" role="tab" id="ptt-${k}" aria-controls="ptp-${k}" aria-selected="${k===PT_SEL}" tabindex="${k===PT_SEL?0:-1}" data-pt="${k}">${l}</button>`).join('');
+    body.innerHTML=T.map(([k,,h])=>`<div class="pt-panel" role="tabpanel" id="ptp-${k}" aria-labelledby="ptt-${k}" ${k===PT_SEL?'':'hidden'}>${h}</div>`).join('')};
+  PT_SEL='desc';render(null,[]);
+  Promise.all([d?Promise.resolve(null):loadFull(),loadContent()]).then(([F2,C])=>render(F2&&F2[p.id]||null,(C&&C[p.id])||[]))}
+document.addEventListener('click',e=>{const b=e.target.closest('#ptBar [data-pt]');if(b){PT_SEL=b.dataset.pt;$$('#ptBar [data-pt]').forEach(x=>{const on=x===b;x.setAttribute('aria-selected',on);x.tabIndex=on?0:-1});$$('#ptBody .pt-panel').forEach(x=>x.hidden=x.id!=='ptp-'+PT_SEL);return}
+  const g=e.target.closest('[data-gi]');if(g){const im=$('#pdImg img.ph');if(im)im.src=g.dataset.gi;$$('#pdThumbs .pdt').forEach(x=>x.classList.toggle('on',x.dataset.src===g.dataset.gi));scrollTo({top:0,behavior:'smooth'})}});
+document.addEventListener('keydown',e=>{const b=e.target.closest&&e.target.closest('#ptBar [data-pt]');if(!b||!['ArrowLeft','ArrowRight'].includes(e.key))return;const all=[...$$('#ptBar [data-pt]')];const n=all[(all.indexOf(b)+(e.key==='ArrowRight'?1:-1)+all.length)%all.length];n.focus();n.click()});
 
 drawCart();drawWishCount();route();
 
