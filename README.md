@@ -56,3 +56,11 @@ orders are cancelled automatically after `PAY_WINDOW_MINUTES` and their stock re
 2. **Backend**: deploy `backend/` to Render/Railway/Fly (build `npm ci && npm run build`, start `npm run db:deploy && npm run start:prod`, health check `/api/health`). Set the variables from `backend/.env.example`; run `npm run db:seed` once.
 3. **Website**: deploy the repo root to Vercel with `BACKEND_URL` (the backend's URL), `REVALIDATE_SECRET`, `NEXT_PUBLIC_SITE_URL`.
 4. Set `FRONTEND_REVALIDATE_URL=https://<your-site>/api/revalidate` on the backend.
+
+## Deploying (Railway)
+
+Railway project `majestronicz-store`: **Postgres**, **api** (root directory `/backend`) and **web** (repo root). Each service builds from its own `Dockerfile`.
+
+- `api` is private (no public address); the website forwards `/api/*` to it. Before each release it runs `npx prisma migrate deploy`.
+- `web` needs `BACKEND_URL` and `NEXT_PUBLIC_SITE_URL` when it builds, so rebuild it after changing either one.
+- First-time data: run `npm run db:seed` inside the `api` service (`railway ssh -s api`). Set `ADMIN_PHONE` and `ADMIN_PASSWORD` first to create the admin account.

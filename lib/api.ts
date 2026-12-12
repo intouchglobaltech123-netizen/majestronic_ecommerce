@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
 import type { Me } from "./types";
 
 // Server-side calls from Next.js pages to the NestJS backend.
@@ -24,7 +25,9 @@ async function call<T>(path: string, init: RequestInit & { next?: { revalidate?:
 }
 
 /** Public catalog data, cached for `revalidate` seconds and refreshed on demand. */
-export function publicApi<T>(path: string, revalidate = 600) {
+export async function publicApi<T>(path: string, revalidate = 600) {
+  // Hosts build the site where the backend can't be reached, so leave these pages to the first visit.
+  if (process.env.NEXT_PHASE === "phase-production-build") await connection();
   return call<T>(path, { next: { revalidate, tags: ["catalog"] } });
 }
 
