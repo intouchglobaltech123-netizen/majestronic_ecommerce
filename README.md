@@ -63,4 +63,4 @@ Railway project `majestronicz-store`: **Postgres**, **api** (root directory `/ba
 
 - `api` is private (no public address); the website forwards `/api/*` to it. Its pre-deploy command is `npx prisma migrate deploy && npm run db:seed`: the seed only adds missing products, so admin edits are kept.
 - `web` needs `BACKEND_URL` and `NEXT_PUBLIC_SITE_URL` when it builds, so rebuild it after changing either one.
-- Admin account: set `ADMIN_PHONE` and `ADMIN_PASSWORD` on `api` and deploy; the seed creates it. Remove `ADMIN_PASSWORD` afterwards.
+- Admin account: sign up on the site, then set `ADMIN_PHONE` to that phone number on `api` and deploy; the seed makes the account an admin. Remove `ADMIN_PHONE` afterwards.

@@ -68,8 +68,12 @@ async function main() {
       create: { name: "Admin", phone: adminPhone, passwordHash: await bcrypt.hash(adminPassword, 12), role: "ADMIN" },
     });
     console.log(`admin account ready for phone ${adminPhone}`);
+  } else if (adminPhone) {
+    // No password given: make an account that already signed up on the site an admin.
+    const { count } = await db.user.updateMany({ where: { phone: adminPhone }, data: { role: "ADMIN" } });
+    console.log(count ? "ADMIN_PHONE account is an admin" : "ADMIN_PHONE has not signed up yet: no admin account");
   } else {
-    console.log("ADMIN_PHONE / ADMIN_PASSWORD not set: no admin account created");
+    console.log("ADMIN_PHONE not set: no admin account created");
   }
 
   console.log(`categories ${data.categories.length}, products created ${created}/${data.products.length}, collections ${data.collections.length}`);
