@@ -108,12 +108,15 @@ export function QuickEdit({ id, field, value }: { id: number; field: "stock" | "
 export type AdminProduct = {
   id?: number; name: string; displayName: string | null; summary: string; description: string; brand: string | null;
   categoryId: number; price: number; mrp: number | null; stock: number; images: string[]; isActive: boolean;
+  videos: string[]; documents: { title: string; url: string }[];
 };
+
+const lines = (s?: string) => (s ?? "").split("\n").map((x) => x.trim()).filter(Boolean);
 
 export function ProductForm({ p, categories }: { p: AdminProduct | null; categories: { id: number; name: string }[] }) {
   const a = useSubmit();
   const router = useRouter();
-  const d: AdminProduct = p ?? { name: "", displayName: "", summary: "", description: "", brand: "", categoryId: categories[0]?.id, price: 0, mrp: null, stock: 0, images: [], isActive: true };
+  const d: AdminProduct = p ?? { name: "", displayName: "", summary: "", description: "", brand: "", categoryId: categories[0]?.id, price: 0, mrp: null, stock: 0, images: [], videos: [], documents: [], isActive: true };
   return (
     <form className="adm-box" onSubmit={(e) => {
       e.preventDefault();
@@ -121,7 +124,12 @@ export function ProductForm({ p, categories }: { p: AdminProduct | null; categor
       const body = {
         name: f.name, displayName: f.displayName || null, summary: f.summary, description: f.description ?? "", brand: f.brand || null,
         categoryId: Number(f.categoryId), price: Math.round(Number(f.price) * 100), mrp: f.mrp ? Math.round(Number(f.mrp) * 100) : null,
-        stock: Math.trunc(Number(f.stock)), images: (f.images ?? "").split(/\s*\n\s*/).map((x) => x.trim()).filter(Boolean), isActive: f.isActive === "on",
+        stock: Math.trunc(Number(f.stock)), images: lines(f.images), isActive: f.isActive === "on",
+        videos: lines(f.videos),
+        documents: lines(f.documents).map((x) => {
+          const cut = x.lastIndexOf("|");
+          return { title: x.slice(0, Math.max(cut, 0)).trim(), url: x.slice(cut + 1).trim() };
+        }),
       };
       a.run(async () => {
         if (p?.id !== undefined) {
@@ -151,6 +159,8 @@ export function ProductForm({ p, categories }: { p: AdminProduct | null; categor
       <label>Full description (lines starting with • become a list)<textarea name="description" rows={10} defaultValue={d.description} maxLength={20000} /></label>
       <label>Images, one per line (first is the main photo). Paths like /po/p0001a.webp or https:// links<textarea name="images" rows={3} defaultValue={d.images.join("\n")} /></label>
       {d.images.length > 0 && <div className="row" style={{ marginBottom: 10 }}>{d.images.map((u) => <img key={u} src={u} alt="" className="thumb" style={{ width: 90, height: 90, flex: "none" }} />)}</div>}
+      <label>Videos, one per line (optional). YouTube links or .mp4 files<textarea name="videos" rows={2} placeholder="https://www.youtube.com/watch?v=..." defaultValue={d.videos.join("\n")} /></label>
+      <label>Documents, one per line (optional): title | link<textarea name="documents" rows={2} placeholder="Datasheet | https://example.com/datasheet.pdf" defaultValue={d.documents.map((x) => `${x.title} | ${x.url}`).join("\n")} /></label>
       <Msg error={a.error} ok={a.ok} />
       <button className="b" disabled={a.pending}>{a.pending ? "Saving…" : p ? "Save changes" : "Create product"}</button>
     </form>

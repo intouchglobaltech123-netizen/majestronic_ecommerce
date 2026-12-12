@@ -50,23 +50,3 @@ export function ProductBuy({ id, name, out, img, price }: { id: number; name: st
     </>
   );
 }
-
-export function Gallery({ images, name, badge }: { images: string[]; name: string; badge: React.ReactNode }) {
-  const [cur, setCur] = useState(0);
-  return (
-    <div className="pdgal">
-      <div className="pdimg" id="pdImg">
-        <img className="ph" src={images[cur]} alt={name} decoding="async" fetchPriority="high" />
-        {badge}
-      </div>
-      <div className="pdthumbs" id="pdThumbs">
-        {images.length > 1 &&
-          images.map((u, k) => (
-            <button key={u} type="button" className={"pdt" + (k === cur ? " on" : "")} aria-label={`Photo ${k + 1}`} onClick={() => setCur(k)}>
-              <img src={u} alt="" />
-            </button>
-          ))}
-      </div>
-    </div>
-  );
-}

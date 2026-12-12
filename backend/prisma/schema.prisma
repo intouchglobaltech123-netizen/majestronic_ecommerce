@@ -138,6 +138,8 @@ model Product {
   mrp         Int? // paise, the crossed-out price
   stock       Int                 @default(0)
   images      String[] // paths under /public, first one is the main image
+  videos      String[]            @default([]) // YouTube links, or .mp4/.webm files
+  documents   Json                @default("[]") // datasheets, manuals: [{ title, url }]
   isActive    Boolean             @default(true) // hidden from the store when false
   featured    Int? // lower = shown first in "featured" sort
   createdAt   DateTime            @default(now())

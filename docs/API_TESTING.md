@@ -186,7 +186,7 @@ payment after cancellation).
 | POST | `/api/admin/orders/{id}/cancel` | 🛠 | `{note}`; returns stock |
 | GET | `/api/admin/categories` | 🛠 | for the product form |
 | GET/POST | `/api/admin/products` | 🛠 | list (`q`, `f=low\|out\|hidden`, `page`) / create |
-| GET/PATCH | `/api/admin/products/{id}` | 🛠 | details / update (prices in paise) |
+| GET/PATCH | `/api/admin/products/{id}` | 🛠 | details / update (prices in paise). `videos`: YouTube links or .mp4/.webm files; `documents`: `[{title, url}]` |
 | PATCH | `/api/admin/products/{id}/quick` | 🛠 | `{stock}` or `{price}` |
 | GET | `/api/admin/customers` | 🛠 | search customers |
 | POST | `/api/admin/customers/{id}/role` | 🛠 | `{role: CUSTOMER\|ADMIN}` |

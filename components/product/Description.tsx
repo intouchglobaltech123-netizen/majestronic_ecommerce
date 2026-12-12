@@ -1,41 +1,43 @@
-import type { ProductDetails } from "@/lib/types";
+import type { ParsedDescription, Spec } from "@/lib/description";
 
-// Formats the plain-text description the same way the old site did:
-// "• Key: value" lines become a list, short lines ending before a list become headings.
-export function Description({ text, name }: { text: string; name: string }) {
-  const L = text.split("\n").map((x) => x.trim()).filter(Boolean);
-  const out: React.ReactNode[] = [];
-  let ul: React.ReactNode[] = [];
-  const flush = () => {
-    if (ul.length) out.push(<ul key={"u" + out.length}>{ul}</ul>);
-    ul = [];
-  };
-  L.forEach((x, k) => {
-    if (k === 0 && x.toLowerCase() === name.toLowerCase()) return;
-    if (x.startsWith("•")) {
-      const v = x.replace(/^•\s*/, "");
-      const m = v.match(/^([^:]{1,40}):\s*(.+)$/);
-      ul.push(<li key={k}>{m ? <><b>{m[1]}:</b> {m[2]}</> : v}</li>);
-      return;
-    }
-    flush();
-    const next = L[k + 1] || "";
-    if (x.length <= 48 && !/\.$/.test(x) && next.startsWith("•")) out.push(<h3 key={"h" + k}>{x.replace(/:$/, "")}</h3>);
-    else out.push(<p key={"p" + k}>{x}</p>);
-  });
-  flush();
-  return <>{out}</>;
+/** Intro text on the left, features / applications / package contents as blocks beside it. */
+export function Overview({ d, name }: { d: ParsedDescription; name: string }) {
+  const lists = d.sections.filter((s) => s.title || s.items.length);
+  const loose = d.sections.filter((s) => !s.title && !s.items.length).flatMap((s) => s.text);
+  const text = [...d.intro, ...loose];
+  return (
+    <div className={"px-over" + (text.length && lists.length ? " two" : "")}>
+      {text.length > 0 && (
+        <div className="px-text">
+          <h2>About this product</h2>
+          {text.map((x, i) => <p key={i}>{x}</p>)}
+        </div>
+      )}
+      {lists.length > 0 && (
+        <div className="px-blocks">
+          {lists.map((s, i) => (
+            <section key={i}>
+              <h3>{s.title || "Features"}</h3>
+              {s.text.map((x, k) => <p key={k}>{x}</p>)}
+              {s.specs.length > 0 && <SpecTable rows={s.specs} />}
+              {s.items.length > 0 && <ul>{s.items.map((x, k) => <li key={k}>{x}</li>)}</ul>}
+            </section>
+          ))}
+        </div>
+      )}
+      {!text.length && !lists.length && <p>{name}. See the specifications tab for details.</p>}
+    </div>
+  );
 }
 
-export function KitDetails({ d }: { d: ProductDetails }) {
-  const li = (a: string[]) => <ul>{a.map((x) => <li key={x}>{x}</li>)}</ul>;
+export function SpecTable({ rows }: { rows: Spec[] }) {
   return (
-    <>
-      <p>{d.intro}</p>
-      {d.specs && <><h2>Specifications</h2><table><tbody>{d.specs.map(([k, v]) => <tr key={k}><td>{k}</td><td>{v}</td></tr>)}</tbody></table></>}
-      {d.features && <><h2>Features</h2>{li(d.features)}</>}
-      <h2>Package includes</h2>{li(d.contents)}
-      {d.learn && <><h2>What you can learn</h2>{li(d.learn)}</>}
-    </>
+    <table className="px-spec">
+      <tbody>
+        {rows.map(([k, v], i) => v
+          ? <tr key={i}><th scope="row">{k}</th><td>{v}</td></tr>
+          : <tr key={i} className="sub"><th scope="rowgroup" colSpan={2}>{k}</th></tr>)}
+      </tbody>
+    </table>
   );
 }

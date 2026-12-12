@@ -147,6 +147,23 @@ describe('orders & payments', () => {
     expect((await db.product.findUnique({ where: { id: 823 } })).stock).toBe(before);
   });
 
+  it('admin adds videos and documents to a product; bad links are refused', async () => {
+    const admin = request.agent(app.getHttpServer());
+    await admin.post('/api/auth/login').set(H).send({ id: '9000000001', password: 'test-admin-pass' }).expect(200);
+    const { body: p } = await admin.get('/api/admin/products/824').expect(200);
+    const save = (media: object) => admin.patch('/api/admin/products/824').set(H).send({
+      name: p.name, displayName: p.displayName, summary: p.summary, description: p.description, brand: p.brand, categoryId: p.categoryId,
+      price: p.price, mrp: p.mrp, stock: p.stock, images: p.images, isActive: p.isActive, ...media,
+    });
+    for (const bad of ['javascript:alert(1)', 'https://evil.example/watch?v=aqz-KE-bpKQ', 'http://youtu.be/aqz-KE-bpKQ']) await save({ videos: [bad] }).expect(400);
+    await save({ documents: [{ title: 'x', url: 'javascript:alert(1)' }] }).expect(400);
+    await save({ videos: ['https://youtu.be/aqz-KE-bpKQ'], documents: [{ title: 'Datasheet', url: '/docs/a.pdf' }] }).expect(200);
+    const { body: shown } = await admin.get('/api/catalog/products/824').expect(200);
+    expect(shown.videos).toEqual(['https://youtu.be/aqz-KE-bpKQ']);
+    expect(shown.documents).toEqual([{ title: 'Datasheet', url: '/docs/a.pdf' }]);
+    await save({ videos: [], documents: [] }).expect(200);
+  });
+
   it('20 customers buying the last unit at once: exactly one order', async () => {
     const PRODUCT = 5;
     const original = (await db.product.findUnique({ where: { id: PRODUCT } })).stock;

@@ -10,7 +10,7 @@ export type ProductDetails = { intro: string; specs?: [string, string][]; featur
 export type Product = {
   id: number; slug: string; href: string; name: string; displayName: string | null; summary: string; description: string;
   details: ProductDetails | null; brand: string | null; price: number; mrp: number | null; stock: number; out: boolean;
-  images: string[]; category: { name: string; slug: string }; related: CardData[];
+  images: string[]; videos: string[]; documents: { title: string; url: string }[]; category: { name: string; slug: string }; related: CardData[];
 };
 export type Listing = {
   title: string; q: string; sort: string; inS: boolean; outS: boolean; from: number | null; to: number | null; total: number;

@@ -27,6 +27,14 @@ const advanceBody = z.object({
   trackingNo: z.string().trim().max(60).default(''),
 });
 const imagePath = z.string().trim().regex(/^(\/[\w\-./]+|https:\/\/\S+)$/, 'Images must be site paths like /po/p0001a.webp or https:// links.');
+const videoUrl = z.string().trim().max(500).regex(
+  /^(https:\/\/((www|m)\.)?youtube\.com\/(watch\?\S*v=|shorts\/|embed\/|live\/)[\w-]{11}\S*|https:\/\/youtu\.be\/[\w-]{11}\S*|(\/|https:\/\/)[^\s?#]+\.(mp4|webm))$/i,
+  'Videos must be YouTube links or .mp4/.webm files.',
+);
+const docLink = z.object({
+  title: z.string().trim().min(1, 'Each document needs a title.').max(120),
+  url: z.string().trim().max(500).regex(/^(\/[\w\-./]+|https:\/\/\S+)$/, 'Documents must be site paths like /docs/manual.pdf or https:// links.'),
+});
 const productBody = z.object({
   name: z.string().trim().min(3).max(300),
   displayName: z.string().trim().max(200).nullable().default(null),
@@ -38,6 +46,8 @@ const productBody = z.object({
   mrp: z.number().int().nonnegative().max(1_000_000_000).nullable().default(null), // paise
   stock: z.number().int().min(0).max(1_000_000),
   images: z.array(imagePath).max(12).default([]),
+  videos: z.array(videoUrl).max(6).default([]),
+  documents: z.array(docLink).max(10).default([]),
   isActive: z.boolean().default(true),
 });
 const quickBody = z.object({ stock: z.number().int().min(0).max(1_000_000).optional(), price: z.number().int().positive().max(1_000_000_000).optional() });

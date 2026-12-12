@@ -192,7 +192,7 @@ export class CatalogService {
       where: { id, isActive: true },
       select: {
         id: true, slug: true, name: true, displayName: true, summary: true, description: true, details: true, brand: true,
-        price: true, mrp: true, stock: true, images: true, category: { select: { name: true, slug: true } },
+        price: true, mrp: true, stock: true, images: true, videos: true, documents: true, category: { select: { name: true, slug: true } },
       },
     });
     if (!p) return null;
@@ -200,7 +200,7 @@ export class CatalogService {
   }
 
   /** "You may also like": same category first, then products sharing a collection. */
-  async related(id: number, n = 4) {
+  async related(id: number, n = 6) {
     const c = await this.get();
     const me = c.byId.get(id);
     if (!me) return [];
